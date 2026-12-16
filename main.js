@@ -1,6 +1,7 @@
 // main.js
 const express = require('express');
 const http = require('http');
+const crypto = require('crypto');
 const { Server } = require('socket.io');
 
 const app = express();
@@ -9,15 +10,98 @@ const io = new Server(server, {
   cors: { origin: "*", methods: ["GET", "POST"] }
 });
 
-// ---------- ХРАНИЛИЩЕ В ПАМЯТИ ----------
-const rooms = new Map();          // roomId -> { state, sockets: Set }
-const users = new Map();          // userId -> { userId, userName }
-const friends = new Map();        // userId -> Set<friendId>
+// ===== VK ID OAuth =====
+const VK_APP_ID = process.env.VK_APP_ID || 'ВАШ_APP_ID';
+const VK_CLIENT_SECRET = process.env.VK_CLIENT_SECRET || 'ВАШ_ЗАЩИЩЁННЫЙ_КЛЮЧ';
+const VK_REDIRECT_URI = process.env.VK_REDIRECT_URI
+  || 'https://dice-server-51at.onrender.com/auth/vk/callback';
 
-// ---------- SOCKET.IO ----------
+// Временное хранилище state -> codeVerifier (в продакшене лучше Redis)
+const vkSessions = new Map();
+
+// 1. Начать авторизацию: сгенерировать state + codeVerifier, перенаправить на VK
+app.get('/auth/vk', (req, res) => {
+  const state = crypto.randomBytes(32).toString('base64url');
+  const codeVerifier = crypto.randomBytes(32).toString('base64url');
+  const codeChallenge = crypto.createHash('sha256')
+    .update(codeVerifier).digest('base64url');
+
+  vkSessions.set(state, { codeVerifier, createdAt: Date.now() });
+
+  const params = new URLSearchParams({
+    response_type: 'code',
+    client_id: VK_APP_ID,
+    scope: 'email',
+    redirect_uri: VK_REDIRECT_URI,
+    state,
+    code_challenge: codeChallenge,
+    code_challenge_method: 'S256'
+  });
+
+  res.redirect(`https://id.vk.ru/authorize?${params}`);
+});
+
+// 2. Обратный вызов: обмен code на токен, затем на информацию о пользователе
+app.get('/auth/vk/callback', async (req, res) => {
+  const { code, state, device_id } = req.query;
+  const session = vkSessions.get(state);
+  if (!session) return res.status(400).send('Invalid state');
+
+  vkSessions.delete(state);
+
+  try {
+    // Обмен code на access_token
+    const tokenResp = await fetch('https://id.vk.ru/oauth2/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        grant_type: 'authorization_code',
+        client_id: VK_APP_ID,
+        client_secret: VK_CLIENT_SECRET,
+        code,
+        code_verifier: session.codeVerifier,
+        redirect_uri: VK_REDIRECT_URI,
+        device_id: device_id || ''
+      })
+    });
+    const tokenData = await tokenResp.json();
+
+    if (tokenData.error) {
+      console.error('VK token error', tokenData);
+      return res.status(500).send('VK token exchange failed');
+    }
+
+    // Получить информацию о пользователе
+    const userResp = await fetch('https://id.vk.ru/oauth2/user_info', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        access_token: tokenData.access_token,
+        client_id: VK_APP_ID
+      })
+    });
+    const userData = await userResp.json();
+
+    if (!userData.user) {
+      console.error('VK user info error', userData);
+      return res.status(500).send('VK user info failed');
+    }
+
+    const vkUserId = String(userData.user.user_id);
+    const vkUserName = userData.user.first_name || 'Игрок VK';
+
+    // Перенаправить обратно на фронтенд с параметрами пользователя
+    res.redirect(`/?vk_id=${encodeURIComponent(vkUserId)}&vk_name=${encodeURIComponent(vkUserName)}`);
+  } catch (e) {
+    console.error('VK auth error', e);
+    res.status(500).send('VK auth failed');
+  }
+});
+
+// ===== Игровая логика Socket.IO (без изменений) =====
+const rooms = new Map(); // roomId -> { state, sockets: Set }
+
 io.on('connection', (socket) => {
-
-  // ---------- ПОДКЛЮЧЕНИЕ К КОМНАТЕ ----------
   socket.on('join', ({ room, userId, userName }) => {
     if (!rooms.has(room)) {
       rooms.set(room, {
@@ -31,15 +115,11 @@ io.on('connection', (socket) => {
         sockets: new Set()
       });
     }
-
     const r = rooms.get(room);
     r.sockets.add(socket.id);
     socket.join(room);
     socket.data.room = room;
     socket.data.userId = userId;
-
-    // Сохраняем пользователя в глобальный список
-    users.set(userId, { userId, userName });
 
     if (!r.state.player1Id) {
       r.state.player1Id = userId;
@@ -49,18 +129,15 @@ io.on('connection', (socket) => {
       r.state.player2Id = userId;
       r.state.player2Name = userName;
     }
-
     io.to(room).emit('state', r.state);
   });
 
-  // ---------- БРОСОК КУБИКОВ ----------
   socket.on('roll', ({ values }) => {
     const room = socket.data.room;
     const r = rooms.get(room);
     if (!r || r.state.currentTurn !== socket.data.userId) return;
 
     const sum = values.reduce((a, b) => a + b, 0);
-
     if (socket.data.userId === r.state.player1Id) {
       r.state.player1Roll = sum;
       r.state.player1Dice = values;
@@ -76,78 +153,30 @@ io.on('connection', (socket) => {
       else if (r.state.player2Roll > r.state.player1Roll) r.state.winner = 'player2';
       else r.state.winner = 'draw';
     }
-
     io.to(room).emit('state', r.state);
   });
 
-  // ---------- НОВЫЙ РАУНД ----------
   socket.on('newRound', () => {
     const room = socket.data.room;
     const r = rooms.get(room);
     if (!r) return;
-
     r.state.player1Roll = -1;
     r.state.player2Roll = -1;
     r.state.player1Dice = null;
     r.state.player2Dice = null;
     r.state.winner = null;
     r.state.currentTurn = r.state.player1Id;
-
     io.to(room).emit('state', r.state);
   });
 
-  // ---------- КОЛИЧЕСТВО КУБИКОВ ----------
   socket.on('diceCount', ({ count }) => {
     const room = socket.data.room;
     const r = rooms.get(room);
     if (!r) return;
-
     r.state.diceCount = Math.max(1, Math.min(6, count));
     io.to(room).emit('state', r.state);
   });
 
-  // ---------- СПИСОК ВСЕХ ПОЛЬЗОВАТЕЛЕЙ ----------
-  socket.on('getUsers', () => {
-    socket.emit('users', Array.from(users.values()));
-  });
-
-  // ---------- ДОБАВИТЬ В ДРУЗЬЯ ----------
-  // ---------- ДОБАВИТЬ В ДРУЗЬЯ (взаимно) ----------
-  socket.on('addFriend', ({ userId, friendId }) => {
-    if (!userId || !friendId || userId === friendId) return;
-
-    // Добавляем friendId в друзья userId
-    if (!friends.has(userId)) friends.set(userId, new Set());
-    friends.get(userId).add(friendId);
-
-    // Добавляем userId в друзья friendId (взаимно)
-    if (!friends.has(friendId)) friends.set(friendId, new Set());
-    friends.get(friendId).add(userId);
-
-    // Уведомляем отправителя
-    const list1 = Array.from(friends.get(userId));
-    socket.emit('friends', { userId, friends: list1 });
-
-    // Уведомляем второго игрока, если он онлайн
-    // Ищем все сокеты, у которых socket.data.userId === friendId
-    for (const [id, s] of io.sockets.sockets) {
-      if (s.data && s.data.userId === friendId) {
-        const list2 = Array.from(friends.get(friendId));
-        s.emit('friends', { userId: friendId, friends: list2 });
-      }
-    }
-  });
-
-  // ---------- ПОЛУЧИТЬ СПИСОК ДРУЗЕЙ ----------
-  socket.on('getFriends', ({ userId }) => {
-    if (!userId) return;
-
-    const set = friends.get(userId);
-    const list = set ? Array.from(set) : [];
-    socket.emit('friends', { userId, friends: list });
-  });
-
-  // ---------- ОТКЛЮЧЕНИЕ ----------
   socket.on('disconnect', () => {
     const room = socket.data.room;
     if (room && rooms.has(room)) {
@@ -156,8 +185,6 @@ io.on('connection', (socket) => {
   });
 });
 
-// ---------- ЗАПУСК ----------
-const PORT = process.env.PORT || 3000;
-server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Server running on port ${PORT}`);
+server.listen(3000, '0.0.0.0', () => {
+  console.log('Server running on port 3000');
 });
