@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Онлайн-кубики</title>
 
-<!-- VK Bridge: обязателен для работы в iframe VK -->
 <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
 <script>
   vkBridge.send('VKWebAppInit');
@@ -39,7 +38,6 @@
     overflow: hidden;
   }
 
-  /* ===== ВЕРХНЯЯ ПАНЕЛЬ ===== */
   .top-panel { width: 100%; padding: 0 32px; }
 
   .top-inner {
@@ -75,7 +73,6 @@
     display: block;
   }
 
-  /* ===== ЦЕНТРАЛЬНАЯ ЧАСТЬ ===== */
   .center {
     flex: 1; display: flex; flex-direction: column;
     align-items: center; justify-content: center;
@@ -113,7 +110,6 @@
     text-align: center; margin-top: 4px;
   }
 
-  /* ===== ВЫБОР РАУНДОВ ===== */
   .rounds-selector {
     display: flex;
     gap: 8px;
@@ -141,7 +137,6 @@
     box-shadow: 0 0 0 2px #3C3F41 inset;
   }
 
-  /* ===== НИЖНЯЯ ПАНЕЛЬ ===== */
   .bottom-panel { width: 100%; padding: 0 32px; }
 
   .bottom-inner {
@@ -183,7 +178,6 @@
   .roll-btn.disabled { opacity: 0.4; cursor: not-allowed; }
   .roll-btn.disabled:active { opacity: 0.4; }
 
-  /* ===== ЛОГИН ===== */
   .login-box {
     flex: 1; display: flex; flex-direction: column;
     align-items: center; justify-content: center;
@@ -219,11 +213,9 @@
 
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
 <script>
-  // ===== НАСТРОЙКИ =====
   const SERVER_URL = "https://dice-server-51at.onrender.com";
   const ROOM_ID = "test_room";
 
-  // ===== КАРТИНКИ КУБИКОВ =====
   const DICE_IMAGES = [
     "/img/one.png",
     "/img/to.png",
@@ -233,7 +225,6 @@
     "/img/six.png"
   ];
 
-  // ===== ПОЛУЧЕНИЕ ДАННЫХ VK =====
   const urlParams = new URLSearchParams(location.search);
   let myId = urlParams.get('vk_id');
   let myName = urlParams.get('vk_name');
@@ -247,7 +238,6 @@
     myName = localStorage.getItem('vkUserName');
   }
 
-  // Сброс старых случайных имён
   if (myName && /^Игрок\s+\d+$/.test(myName)) {
     localStorage.removeItem('vkUserId');
     localStorage.removeItem('vkUserName');
@@ -255,14 +245,12 @@
     myName = null;
   }
 
-  // ===== СОСТОЯНИЕ =====
   let socket = null;
   let state = null;
   let connected = false;
 
   const contentEl = document.getElementById('content');
 
-  // ===== ЕСЛИ НЕ АВТОРИЗОВАН =====
   if (!myId) {
     contentEl.innerHTML = `
       <div class="login-box">
@@ -273,7 +261,6 @@
       </div>
     `;
   } else {
-    // ===== АВТОРИЗОВАН =====
     contentEl.innerHTML = `
       <div class="top-panel">
         <div class="top-inner">
@@ -315,7 +302,6 @@
     const connEl = document.getElementById("conn");
     const btnRoll = document.getElementById("btnRoll");
 
-    // ===== SOCKET.IO =====
     function connect() {
       socket = io(SERVER_URL, {
         transports: ["websocket"],
@@ -344,13 +330,11 @@
       });
 
       socket.on("state", (s) => {
-        console.log("STATE:", JSON.stringify(s));
         state = s;
         render();
       });
     }
 
-    // ===== ДЕЙСТВИЯ =====
     window.rollDice = function () {
       if (!connected || !state) return;
       if (state.currentTurn !== myId) return;
@@ -378,7 +362,6 @@
     };
 
     window.setRounds = function (count) {
-      console.log("setRounds called:", count, "connected:", connected);
       if (!connected) return;
       socket.emit("roundsToWin", { count });
     };
@@ -388,7 +371,6 @@
       location.href = "about:blank";
     };
 
-    // ===== ОТРИСОВКА =====
     function render() {
       if (!state) return;
 
