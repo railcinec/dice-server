@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Онлайн-кубики</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: system-ui, -apple-system, sans-serif;
+    background: #1a1a2e;
+    color: #fff;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .card {
+    background: #16213e;
+    border-radius: 16px;
+    padding: 24px;
+    width: 100%;
+    max-width: 480px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+  h1 { font-size: 20px; text-align: center; margin-bottom: 16px; }
+  .status {
+    background: #0f3460;
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+    font-size: 16px;
+    margin-bottom: 16px;
+    min-height: 44px;
+  }
+  .dice-area {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 12px;
+    min-height: 100px;
+    margin-bottom: 16px;
+    padding: 16px;
+    background: #0f3460;
+    border-radius: 12px;
+  }
+  .die {
+    width: 64px;
+    height: 64px;
+    background: #fff;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    font-weight: bold;
+    color: #1a1a2e;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+    transition: transform 0.2s;
+  }
+  .die.rolling { animation: shake 0.4s ease; }
+  @keyframes shake {
+    0%,100% { transform: rotate(0deg); }
+    25% { transform: rotate(-15deg); }
+    75% { transform: rotate(15deg); }
+  }
+  .score {
+    text-align: center;
+    font-size: 18px;
+    font-weight: bold;
+    margin-bottom: 16px;
+  }
+  .controls {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  button {
+    border: none;
+    border-radius: 8px;
+    padding: 12px 20px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: background 0.2s, opacity 0.2s;
+  }
+  button:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-roll {
+    flex: 1;
+    background: #e94560;
+    color: #fff;
+  }
+  .btn-roll:hover:not(:disabled) { background: #c73650; }
+  .btn-count {
+    width: 48px;
+    height: 48px;
+    background: #0f3460;
+    color: #fff;
+    font-size: 22px;
+    padding: 0;
+  }
+  .btn-count:hover:not(:disabled) { background: #1a4a7a; }
+  .btn-new {
+    width: 100%;
+    margin-top: 12px;
+    background: #533483;
+    color: #fff;
+  }
+  .btn-new:hover { background: #6a44a8; }
+  .btn-vk {
+    width: 100%;
+    padding: 14px;
+    background: #0077FF;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+  }
+  .btn-vk:hover { background: #0066dd; }
+  .conn {
+    text-align: center;
+    font-size: 12px;
+    color: #888;
+    margin-top: 12px;
+  }
+  .conn.ok { color: #4ade80; }
+  .conn.err { color: #f87171; }
+  .login-box {
+    text-align: center;
+    padding: 20px 0;
+  }
+  .login-box p {
+    color: #aaa;
+    margin-bottom: 20px;
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+<div class="card" id="app">
+  <h1>🎲 Онлайн-кубики</h1>
+  <div id="content"></div>
+</div>
+
+<script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+<script>
+  // ===== НАСТРОЙКИ =====
+  // Должен совпадать с доменом, где вы открываете страницу.
+  // Если открываете локально — используйте http://localhost:3000
+  const SERVER_URL = "https://dice-server-51at.onrender.com";
+  const ROOM_ID = "test_room";
+
+  // ===== ПОЛУЧЕНИЕ ДАННЫХ VK ИЗ URL / LOCALSTORAGE =====
+  const urlParams = new URLSearchParams(location.search);
+  let myId = urlParams.get('vk_id');
+  let myName = urlParams.get('vk_name');
+
+  if (myId) {
+    // Вернулись с callback — сохраняем и чистим URL
+    localStorage.setItem('vkUserId', myId);
+    localStorage.setItem('vkUserName', myName || 'Игрок VK');
+    history.replaceState({}, '', '/');
+  } else {
+    myId = localStorage.getItem('vkUserId');
+    myName = localStorage.getItem('vkUserName');
+  }
+
+  // ===== СОСТОЯНИЕ =====
+  let socket = null;
+  let state = null;
+  let connected = false;
+
+  const DICE_FACES = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
+
+  // ===== DOM =====
+  const contentEl = document.getElementById('content');
+
+  // ===== ЕСЛИ НЕ АВТОРИЗОВАН — ПОКАЗАТЬ КНОПКУ VK =====
+  if (!myId) {
+    contentEl.innerHTML = `
+      <div class="login-box">
+        <p>Войдите через VK ID, чтобы играть</p>
+        <button class="btn-vk" onclick="location.href='${SERVER_URL}/auth/vk'">
+          Войти через VK ID
+        </button>
+      </div>
+    `;
+  } else {
+    // ===== АВТОРИЗОВАН — ПОКАЗАТЬ ИГРУ =====
+    contentEl.innerHTML = `
+      <div class="status" id="status">Подключение...</div>
+      <div class="dice-area" id="diceArea"></div>
+      <div class="score" id="score">Игрок 1: — | Игрок 2: —</div>
+      <div class="controls">
+        <button class="btn-count" id="btnMinus" onclick="changeCount(-1)">−</button>
+        <button class="btn-roll" id="btnRoll" onclick="rollDice()">БРОСИТЬ</button>
+        <button class="btn-count" id="btnPlus" onclick="changeCount(1)">+</button>
+      </div>
+      <button class="btn-new" onclick="newRound()">Новый раунд</button>
+      <div class="conn" id="conn">Не подключено</div>
+    `;
+
+    const statusEl = document.getElementById("status");
+    const diceArea = document.getElementById("diceArea");
+    const scoreEl = document.getElementById("score");
+    const connEl = document.getElementById("conn");
+    const btnRoll = document.getElementById("btnRoll");
+    const btnPlus = document.getElementById("btnPlus");
+    const btnMinus = document.getElementById("btnMinus");
+
+    // ===== SOCKET.IO =====
+    function connect() {
+      socket = io(SERVER_URL, {
+        transports: ["websocket"],
+        reconnection: true,
+        reconnectionAttempts: 10,
+        timeout: 15000
+      });
+
+      socket.on("connect", () => {
+        connected = true;
+        connEl.textContent = "Подключено";
+        connEl.className = "conn ok";
+        socket.emit("join", { room: ROOM_ID, userId: myId, userName: myName });
+      });
+
+      socket.on("connect_error", (err) => {
+        connected = false;
+        connEl.textContent = "Ошибка соединения: " + err.message;
+        connEl.className = "conn err";
+      });
+
+      socket.on("disconnect", () => {
+        connected = false;
+        connEl.textContent = "Отключено";
+        connEl.className = "conn err";
+      });
+
+      socket.on("state", (s) => {
+        state = s;
+        render();
+      });
+    }
+
+    // ===== ДЕЙСТВИЯ =====
+    window.rollDice = function () {
+      if (!connected || !state) return;
+      if (state.currentTurn !== myId) return;
+
+      const values = [];
+      for (let i = 0; i < state.diceCount; i++) {
+        values.push(Math.floor(Math.random() * 6) + 1);
+      }
+
+      renderDice(values, true);
+      socket.emit("roll", { values });
+    };
+
+    window.changeCount = function (delta) {
+      if (!connected || !state) return;
+      const newCount = Math.max(1, Math.min(6, state.diceCount + delta));
+      socket.emit("diceCount", { count: newCount });
+    };
+
+    window.newRound = function () {
+      if (!connected) return;
+      socket.emit("newRound");
+    };
+
+    // ===== ОТРИСОВКА =====
+    function render() {
+      if (!state) return;
+
+      const p1Name = state.player1Name || "Игрок 1";
+      const p2Name = state.player2Name || "Игрок 2";
+
+      let shown = null;
+      if (state.currentTurn === state.player1Id) shown = state.player1Dice;
+      else if (state.currentTurn === state.player2Id) shown = state.player2Dice;
+
+      if (state.player1Roll > 0 && state.player2Roll > 0) {
+        shown = state.player1Roll >= state.player2Roll
+          ? state.player1Dice
+          : state.player2Dice;
+      }
+
+      if (!shown) {
+        renderDice(Array(state.diceCount).fill(1), false);
+      } else {
+        renderDice(shown, false);
+      }
+
+      const p1Score = state.player1Roll > 0 ? state.player1Roll : "—";
+      const p2Score = state.player2Roll > 0 ? state.player2Roll : "—";
+      scoreEl.textContent = `${p1Name}: ${p1Score} | ${p2Name}: ${p2Score}`;
+
+      if (state.player1Roll > 0 && state.player2Roll > 0) {
+        if (state.player1Roll > state.player2Roll) {
+          statusEl.textContent = `🏆 ${p1Name} ПОБЕДИЛ`;
+        } else if (state.player2Roll > state.player1Roll) {
+          statusEl.textContent = `🏆 ${p2Name} ПОБЕДИЛ`;
+        } else {
+          statusEl.textContent = "🤝 НИЧЬЯ";
+        }
+      } else {
+        let turnName = "—";
+        if (state.currentTurn === state.player1Id) turnName = p1Name;
+        else if (state.currentTurn === state.player2Id) turnName = p2Name;
+        statusEl.textContent = `Ход: ${turnName} | Кубиков: ${state.diceCount}`;
+      }
+
+      const isMyTurn = state.currentTurn === myId;
+      const roundOver = state.player1Roll > 0 && state.player2Roll > 0;
+      btnRoll.disabled = !isMyTurn || roundOver;
+      btnPlus.disabled = state.diceCount >= 6;
+      btnMinus.disabled = state.diceCount <= 1;
+    }
+
+    function renderDice(values, animate) {
+      diceArea.innerHTML = "";
+      values.forEach((v, i) => {
+        const die = document.createElement("div");
+        die.className = "die" + (animate ? " rolling" : "");
+        if (animate) die.style.animationDelay = (i * 0.05) + "s";
+        die.textContent = DICE_FACES[v - 1] || "?";
+        diceArea.appendChild(die);
+      });
+    }
+
+    // ===== СТАРТ =====
+    connect();
+  }
+</script>
+</body>
+</html>
