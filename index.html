@@ -5,153 +5,369 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Онлайн-кубики</title>
 <style>
+  /* ===== MATERIAL 3 TOKENS ===== */
+  :root {
+    --md-primary: #D0BCFF;
+    --md-on-primary: #381E72;
+    --md-primary-container: #4F378B;
+    --md-on-primary-container: #EADDFF;
+
+    --md-secondary: #CCC2DC;
+    --md-on-secondary: #332D41;
+    --md-secondary-container: #4A4458;
+    --md-on-secondary-container: #E8DEF8;
+
+    --md-tertiary: #EFB8C8;
+    --md-on-tertiary: #492532;
+    --md-tertiary-container: #633B48;
+    --md-on-tertiary-container: #FFD8E4;
+
+    --md-error: #F2B8B5;
+    --md-on-error: #601410;
+    --md-error-container: #8C1D18;
+
+    --md-surface: #141218;
+    --md-on-surface: #E6E0E9;
+    --md-surface-variant: #49454F;
+    --md-on-surface-variant: #CAC4D0;
+    --md-outline: #938F99;
+    --md-outline-variant: #49454F;
+
+    --md-surface-container-lowest: #0F0D13;
+    --md-surface-container-low: #1D1B20;
+    --md-surface-container: #211F26;
+    --md-surface-container-high: #2B2930;
+    --md-surface-container-highest: #36343B;
+  }
+
   * { box-sizing: border-box; margin: 0; padding: 0; }
+
   body {
-    font-family: system-ui, -apple-system, sans-serif;
-    background: #1a1a2e;
-    color: #fff;
+    font-family: 'Roboto', system-ui, -apple-system, sans-serif;
+    background: var(--md-surface);
+    color: var(--md-on-surface);
     min-height: 100vh;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 16px;
+    padding: 24px 16px;
+    -webkit-font-smoothing: antialiased;
   }
-  .card {
-    background: #16213e;
-    border-radius: 16px;
-    padding: 24px;
+
+  .screen {
     width: 100%;
-    max-width: 480px;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
   }
-  h1 { font-size: 20px; text-align: center; margin-bottom: 16px; }
-  .status {
-    background: #0f3460;
-    border-radius: 8px;
-    padding: 12px;
+
+  /* ===== TYPOGRAPHY ===== */
+  .headline {
+    font-size: 24px;
+    font-weight: 400;
+    line-height: 32px;
     text-align: center;
-    font-size: 16px;
-    margin-bottom: 16px;
-    min-height: 44px;
+    color: var(--md-on-surface);
+    letter-spacing: 0;
   }
+
+  .title-medium {
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 24px;
+    letter-spacing: 0.15px;
+  }
+
+  .body-medium {
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 20px;
+    letter-spacing: 0.25px;
+    color: var(--md-on-surface-variant);
+  }
+
+  .label-large {
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    letter-spacing: 0.1px;
+  }
+
+  /* ===== STATUS BAR ===== */
+  .status-bar {
+    background: var(--md-surface-container-high);
+    color: var(--md-on-surface);
+    border-radius: 16px;
+    padding: 16px 20px;
+    text-align: center;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 22px;
+    min-height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.2s;
+  }
+
+  /* ===== DICE AREA ===== */
   .dice-area {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
+    align-items: center;
     gap: 12px;
-    min-height: 100px;
-    margin-bottom: 16px;
-    padding: 16px;
-    background: #0f3460;
-    border-radius: 12px;
+    min-height: 120px;
+    padding: 20px 16px;
+    background: var(--md-surface-container-low);
+    border-radius: 28px;
   }
+
   .die {
     width: 64px;
     height: 64px;
-    background: #fff;
-    border-radius: 12px;
+    background: var(--md-primary-container);
+    color: var(--md-on-primary-container);
+    border-radius: 16px;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 32px;
-    font-weight: bold;
-    color: #1a1a2e;
-    box-shadow: 0 4px 8px rgba(0,0,0,0.3);
-    transition: transform 0.2s;
+    font-weight: 500;
+    line-height: 1;
+    transition: transform 0.2s, background 0.2s;
+    user-select: none;
   }
-  .die.rolling { animation: shake 0.4s ease; }
+
+  .die.rolling {
+    animation: shake 0.4s ease;
+  }
+
   @keyframes shake {
-    0%,100% { transform: rotate(0deg); }
-    25% { transform: rotate(-15deg); }
-    75% { transform: rotate(15deg); }
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    25% { transform: rotate(-12deg) scale(1.05); }
+    75% { transform: rotate(12deg) scale(1.05); }
   }
+
+  /* ===== SCORE ===== */
   .score {
     text-align: center;
-    font-size: 18px;
-    font-weight: bold;
-    margin-bottom: 16px;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 24px;
+    color: var(--md-on-surface);
+    letter-spacing: 0.15px;
+    padding: 4px 0;
   }
+
+  /* ===== CONTROLS ROW ===== */
   .controls {
     display: flex;
     align-items: center;
     gap: 12px;
   }
+
+  /* ===== BUTTONS (Material 3) ===== */
   button {
+    font-family: inherit;
     border: none;
-    border-radius: 8px;
-    padding: 12px 20px;
-    font-size: 16px;
-    font-weight: bold;
     cursor: pointer;
-    transition: background 0.2s, opacity 0.2s;
+    transition: background 0.2s, opacity 0.2s, transform 0.1s;
+    -webkit-tap-highlight-color: transparent;
   }
-  button:disabled { opacity: 0.4; cursor: not-allowed; }
-  .btn-roll {
-    flex: 1;
-    background: #e94560;
-    color: #fff;
+
+  button:active:not(:disabled) {
+    transform: scale(0.97);
   }
-  .btn-roll:hover:not(:disabled) { background: #c73650; }
-  .btn-count {
+
+  button:disabled {
+    opacity: 0.38;
+    cursor: not-allowed;
+  }
+
+  /* Filled tonal button */
+  .btn-tonal {
+    background: var(--md-secondary-container);
+    color: var(--md-on-secondary-container);
+    border-radius: 20px;
+    padding: 12px 24px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    letter-spacing: 0.1px;
+    min-height: 48px;
+  }
+
+  .btn-tonal:hover:not(:disabled) {
+    background: #5A5468;
+  }
+
+  /* Filled button (primary action) */
+  .btn-filled {
+    background: var(--md-primary);
+    color: var(--md-on-primary);
+    border-radius: 20px;
+    padding: 12px 24px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    letter-spacing: 0.1px;
+    min-height: 48px;
+  }
+
+  .btn-filled:hover:not(:disabled) {
+    background: #E0CCFF;
+  }
+
+  /* Icon button (round) */
+  .btn-icon {
     width: 48px;
     height: 48px;
-    background: #0f3460;
-    color: #fff;
+    border-radius: 24px;
+    background: var(--md-surface-container-high);
+    color: var(--md-on-surface);
     font-size: 22px;
+    font-weight: 400;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     padding: 0;
+    flex-shrink: 0;
   }
-  .btn-count:hover:not(:disabled) { background: #1a4a7a; }
-  .btn-new {
-    width: 100%;
-    margin-top: 12px;
-    background: #533483;
-    color: #fff;
+
+  .btn-icon:hover:not(:disabled) {
+    background: var(--md-surface-container-highest);
   }
-  .btn-new:hover { background: #6a44a8; }
+
+  .btn-roll {
+    flex: 1;
+    min-height: 56px;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 0.1px;
+  }
+
+  /* Text button */
+  .btn-text {
+    background: transparent;
+    color: var(--md-primary);
+    border-radius: 20px;
+    padding: 10px 16px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    letter-spacing: 0.1px;
+    min-height: 40px;
+  }
+
+  .btn-text:hover:not(:disabled) {
+    background: rgba(208, 188, 255, 0.08);
+  }
+
+  /* Outlined button */
+  .btn-outlined {
+    background: transparent;
+    color: var(--md-primary);
+    border: 1px solid var(--md-outline);
+    border-radius: 20px;
+    padding: 12px 24px;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 20px;
+    letter-spacing: 0.1px;
+    min-height: 48px;
+  }
+
+  .btn-outlined:hover:not(:disabled) {
+    background: rgba(208, 188, 255, 0.08);
+  }
+
+  /* VK button */
   .btn-vk {
-    width: 100%;
-    padding: 14px;
     background: #0077FF;
-    color: #fff;
-    border: none;
-    border-radius: 8px;
-    font-size: 16px;
-    font-weight: bold;
-    cursor: pointer;
+    color: #FFFFFF;
+    border-radius: 24px;
+    padding: 14px 24px;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 20px;
+    letter-spacing: 0.1px;
+    min-height: 56px;
+    width: 100%;
   }
-  .btn-vk:hover { background: #0066dd; }
+
+  .btn-vk:hover { background: #0066DD; }
+
+  /* ===== CONNECTION STATUS ===== */
   .conn {
     text-align: center;
     font-size: 12px;
-    color: #888;
-    margin-top: 12px;
+    font-weight: 400;
+    line-height: 16px;
+    letter-spacing: 0.4px;
+    color: var(--md-on-surface-variant);
+    padding: 4px 0;
   }
-  .conn.ok { color: #4ade80; }
-  .conn.err { color: #f87171; }
+
+  .conn.ok { color: #A6E3A1; }
+  .conn.err { color: var(--md-error); }
+
+  /* ===== LOGIN ===== */
   .login-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    padding: 32px 0;
     text-align: center;
-    padding: 20px 0;
   }
+
   .login-box p {
-    color: #aaa;
-    margin-bottom: 20px;
+    color: var(--md-on-surface-variant);
     font-size: 14px;
+    line-height: 20px;
+    letter-spacing: 0.25px;
   }
+
+  /* ===== DIVIDER ===== */
+  .divider {
+    height: 1px;
+    background: var(--md-outline-variant);
+    border: none;
+    margin: 4px 0;
+  }
+
+  /* ===== LOGOUT ===== */
+  .logout-wrap {
+    display: flex;
+    justify-content: center;
+    margin-top: 4px;
+  }
+
   .logout-btn {
-    width: 100%;
-    margin-top: 12px;
-    background: #333;
-    color: #aaa;
+    background: transparent;
+    color: var(--md-on-surface-variant);
+    border-radius: 20px;
+    padding: 10px 16px;
     font-size: 13px;
-    padding: 8px;
+    font-weight: 500;
+    line-height: 18px;
+    letter-spacing: 0.1px;
+    min-height: 40px;
   }
-  .logout-btn:hover { background: #444; color: #fff; }
+
+  .logout-btn:hover {
+    background: var(--md-surface-container-high);
+    color: var(--md-on-surface);
+  }
 </style>
 </head>
 <body>
-<div class="card" id="app">
-  <h1>🎲 Онлайн-кубики</h1>
+
+<div class="screen" id="app">
+  <h1 class="headline">🎲 Онлайн-кубики</h1>
   <div id="content"></div>
 </div>
 
@@ -204,16 +420,26 @@
   } else {
     // ===== АВТОРИЗОВАН =====
     contentEl.innerHTML = `
-      <div class="status" id="status">Подключение...</div>
+      <div class="status-bar" id="status">Подключение...</div>
+
       <div class="dice-area" id="diceArea"></div>
+
       <div class="score" id="score">Игрок 1: — | Игрок 2: —</div>
+
       <div class="controls">
-        <button class="btn-count" id="btnMinus" onclick="changeCount(-1)">−</button>
-        <button class="btn-roll" id="btnRoll" onclick="rollDice()">БРОСИТЬ</button>
-        <button class="btn-count" id="btnPlus" onclick="changeCount(1)">+</button>
+        <button class="btn-icon" id="btnMinus" onclick="changeCount(-1)">−</button>
+        <button class="btn-filled btn-roll" id="btnRoll" onclick="rollDice()">БРОСИТЬ</button>
+        <button class="btn-icon" id="btnPlus" onclick="changeCount(1)">+</button>
       </div>
-      <button class="btn-new" onclick="newRound()">Новый раунд</button>
-      <button class="logout-btn" onclick="logout()">Выйти (${myName})</button>
+
+      <button class="btn-tonal" onclick="newRound()">Новый раунд</button>
+
+      <hr class="divider">
+
+      <div class="logout-wrap">
+        <button class="logout-btn" onclick="logout()">Выйти (${myName})</button>
+      </div>
+
       <div class="conn" id="conn">Не подключено</div>
     `;
 
