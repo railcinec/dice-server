@@ -161,17 +161,31 @@ io.on('connection', (socket) => {
   });
 
   socket.on('newRound', () => {
-    const room = socket.data.room;
-    const r = rooms.get(room);
-    if (!r) return;
-    r.state.player1Roll = -1;
-    r.state.player2Roll = -1;
-    r.state.player1Dice = null;
-    r.state.player2Dice = null;
-    r.state.winner = null;
+  const room = socket.data.room;
+  const r = rooms.get(room);
+  if (!r) return;
+
+  // Запоминаем победителя прошлого раунда
+  const prevWinner = r.state.winner;
+
+  r.state.player1Roll = -1;
+  r.state.player2Roll = -1;
+  r.state.player1Dice = null;
+  r.state.player2Dice = null;
+  r.state.winner = null;
+
+  // Победитель ходит первым в новом раунде
+  if (prevWinner === 'player1') {
     r.state.currentTurn = r.state.player1Id;
-    io.to(room).emit('state', r.state);
-  });
+  } else if (prevWinner === 'player2') {
+    r.state.currentTurn = r.state.player2Id;
+  } else {
+    // Ничья или первый раунд — ходит player1
+    r.state.currentTurn = r.state.player1Id;
+  }
+
+  io.to(room).emit('state', r.state);
+});
 
   socket.on('diceCount', ({ count }) => {
     const room = socket.data.room;
