@@ -10,6 +10,7 @@ const io = new Server(server, {
   cors: { origin: "*", methods: ["GET", "POST"] }
 });
 
+// ===== РАЗДАЧА СТАТИКИ =====
 app.use(express.static('public'));
 
 // ===== VK ID OAuth =====
@@ -18,10 +19,10 @@ const VK_CLIENT_SECRET = process.env.VK_CLIENT_SECRET || 'ВАШ_ЗАЩИЩЁН�
 const VK_REDIRECT_URI = process.env.VK_REDIRECT_URI
   || 'https://dice-server-51at.onrender.com/auth/vk/callback';
 
-// Временное хранилище state -> codeVerifier (в продакшене лучше Redis)
+// Временное хранилище state -> codeVerifier
 const vkSessions = new Map();
 
-// 1. Начать авторизацию: сгенерировать state + codeVerifier, перенаправить на VK
+// 1. Начать авторизацию
 app.get('/auth/vk', (req, res) => {
   const state = crypto.randomBytes(32).toString('base64url');
   const codeVerifier = crypto.randomBytes(32).toString('base64url');
@@ -43,7 +44,7 @@ app.get('/auth/vk', (req, res) => {
   res.redirect(`https://id.vk.ru/authorize?${params}`);
 });
 
-// 2. Обратный вызов: обмен code на токен, затем на информацию о пользователе
+// 2. Обратный вызов
 app.get('/auth/vk/callback', async (req, res) => {
   const { code, state, device_id } = req.query;
   const session = vkSessions.get(state);
@@ -52,7 +53,6 @@ app.get('/auth/vk/callback', async (req, res) => {
   vkSessions.delete(state);
 
   try {
-    // Обмен code на access_token
     const tokenResp = await fetch('https://id.vk.ru/oauth2/auth', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -73,7 +73,6 @@ app.get('/auth/vk/callback', async (req, res) => {
       return res.status(500).send('VK token exchange failed');
     }
 
-    // Получить информацию о пользователе
     const userResp = await fetch('https://id.vk.ru/oauth2/user_info', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -89,10 +88,12 @@ app.get('/auth/vk/callback', async (req, res) => {
       return res.status(500).send('VK user info failed');
     }
 
-    const vkUserId = String(userData.user.user_id);
-    const vkUserName = userData.user.first_name || 'Игрок VK';
+    // Полное имя: Имя + Фамилия
+    const vkUserName = [userData.user.first_name, userData.user.last_name]
+      .filter(Boolean).join(' ') || 'Игрок VK';
 
-    // Перенаправить обратно на фронтенд с параметрами пользователя
+    const vkUserId = String(userData.user.user_id);
+
     res.redirect(`/?vk_id=${encodeURIComponent(vkUserId)}&vk_name=${encodeURIComponent(vkUserName)}`);
   } catch (e) {
     console.error('VK auth error', e);
@@ -100,8 +101,8 @@ app.get('/auth/vk/callback', async (req, res) => {
   }
 });
 
-// ===== Игровая логика Socket.IO (без изменений) =====
-const rooms = new Map(); // roomId -> { state, sockets: Set }
+// ===== ИГРОВАЯ ЛОГИКА SOCKET.IO =====
+const rooms = new Map();
 
 io.on('connection', (socket) => {
   socket.on('join', ({ room, userId, userName }) => {
@@ -187,6 +188,7 @@ io.on('connection', (socket) => {
   });
 });
 
-server.listen(3000, '0.0.0.0', () => {
-  console.log('Server running on port 3000');
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`Server running on port ${PORT}`);
 });
