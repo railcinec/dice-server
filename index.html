@@ -167,7 +167,6 @@
   let myName = urlParams.get('vk_name');
 
   if (myId) {
-    // Всегда перезаписываем имя из VK
     localStorage.setItem('vkUserId', myId);
     localStorage.setItem('vkUserName', myName || 'Игрок VK');
     history.replaceState({}, '', '/');
@@ -176,7 +175,7 @@
     myName = localStorage.getItem('vkUserName');
   }
 
-  // Сброс старых случайных имён ("Игрок 672") — заставляем войти через VK заново
+  // Сброс старых случайных имён ("Игрок 672")
   if (myName && /^Игрок\s+\d+$/.test(myName)) {
     localStorage.removeItem('vkUserId');
     localStorage.removeItem('vkUserName');
@@ -299,26 +298,35 @@
       const p1Name = state.player1Name || "Игрок 1";
       const p2Name = state.player2Name || "Игрок 2";
 
+      // Определяем, чьи кубики показывать
       let shown = null;
-      if (state.currentTurn === state.player1Id) shown = state.player1Dice;
-      else if (state.currentTurn === state.player2Id) shown = state.player2Dice;
 
       if (state.player1Roll > 0 && state.player2Roll > 0) {
-        shown = state.player1Roll >= state.player2Roll
-          ? state.player1Dice
-          : state.player2Dice;
+        // Раунд завершён — показываем кубики победителя (или ничьи)
+        if (state.player1Roll >= state.player2Roll) {
+          shown = state.player1Dice;
+        } else {
+          shown = state.player2Dice;
+        }
+      } else if (state.currentTurn === state.player1Id) {
+        shown = state.player1Dice;
+      } else if (state.currentTurn === state.player2Id) {
+        shown = state.player2Dice;
       }
 
-      if (!shown) {
-        renderDice(Array(state.diceCount).fill(1), false);
-      } else {
+      // Если кубиков нет — рисуем пустые (прочерк), НЕ единицы
+      if (shown && shown.length > 0) {
         renderDice(shown, false);
+      } else {
+        renderDice(Array(state.diceCount).fill(null), false);
       }
 
+      // Счёт
       const p1Score = state.player1Roll > 0 ? state.player1Roll : "—";
       const p2Score = state.player2Roll > 0 ? state.player2Roll : "—";
       scoreEl.textContent = `${p1Name}: ${p1Score} | ${p2Name}: ${p2Score}`;
 
+      // Статус
       if (state.player1Roll > 0 && state.player2Roll > 0) {
         if (state.player1Roll > state.player2Roll) {
           statusEl.textContent = `🏆 ${p1Name} ПОБЕДИЛ`;
@@ -347,7 +355,7 @@
         const die = document.createElement("div");
         die.className = "die" + (animate ? " rolling" : "");
         if (animate) die.style.animationDelay = (i * 0.05) + "s";
-        die.textContent = DICE_FACES[v - 1] || "?";
+        die.textContent = (v && v >= 1 && v <= 6) ? DICE_FACES[v - 1] : "?";
         diceArea.appendChild(die);
       });
     }
