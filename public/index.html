@@ -41,6 +41,7 @@
     align-items: center;
     gap: 16px;
     min-height: 60px;
+    overflow: hidden;           /* ← добавлено */
   }
 
   .top-inner .icon-btn {
@@ -52,14 +53,17 @@
   .top-inner .icon-btn:active { opacity: 0.6; }
 
   .status-box {
-    flex: 1; background: #fff; border-radius: 12px;
+    flex: 1; min-width: 0; background: #fff; border-radius: 12px;
     padding: 6px 8px; text-align: center; min-height: 40px;
     display: flex; align-items: center; justify-content: center;
+    overflow: hidden;           /* ← добавлено */
   }
 
   .status-box span {
     color: #000; font-size: 15px; font-weight: 500;
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    max-width: 100%;
+    display: block;             /* ← добавлено */
   }
 
   /* ===== ЦЕНТРАЛЬНАЯ ЧАСТЬ ===== */
@@ -139,6 +143,7 @@
     align-items: center;
     gap: 16px;
     min-height: 60px;
+    overflow: hidden;           /* ← добавлено */
   }
 
   .bottom-inner .icon-btn {
@@ -158,6 +163,7 @@
     cursor: pointer;
     user-select: none;
     transition: opacity 0.2s;
+    min-width: 0;               /* ← добавлено */
   }
 
   .roll-btn span {
