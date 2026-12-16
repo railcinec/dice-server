@@ -1,7 +1,7 @@
 {
   "name": "dice-server",
   "version": "1.0.0",
-  "main": "dice.js",
+  "main": "main.js",
   "scripts": {
     "start": "node main.js"
   },
