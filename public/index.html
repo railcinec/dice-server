@@ -18,29 +18,31 @@
   html, body { height: 100%; margin: 0; padding: 0; }
 
   body {
-    font-family: system-ui, -apple-system, sans-serif;
-    background: #2A2C2E;
-    color: #fff;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-  }
+  font-family: system-ui, -apple-system, sans-serif;
+  background: #3C3F41;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
 
-  .screen {
-    width: 100%;
-    max-width: 480px;
-    height: 100vh;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    position: relative;
-    background: #3C3F41;
-    border-radius: 12px;
-    overflow: hidden;
-    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
-  }
+.screen {
+  width: 100%;
+  max-width: 480px;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  background: #3C3F41;
+  /* border-radius и box-shadow убраны */
+  overflow: hidden;
+}
 
   /* ===== ВЕРХНЯЯ ПАНЕЛЬ ===== */
   .top-panel { width: 100%; padding: 0 32px; }
