@@ -10,6 +10,8 @@ const io = new Server(server, {
   cors: { origin: "*", methods: ["GET", "POST"] }
 });
 
+app.use(express.static('public'));
+
 // ===== VK ID OAuth =====
 const VK_APP_ID = process.env.VK_APP_ID || 'ВАШ_APP_ID';
 const VK_CLIENT_SECRET = process.env.VK_CLIENT_SECRET || 'ВАШ_ЗАЩИЩЁННЫЙ_КЛЮЧ';
