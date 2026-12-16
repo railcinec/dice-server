@@ -112,15 +112,30 @@ io.on('connection', (socket) => {
   });
 
   // ---------- ДОБАВИТЬ В ДРУЗЬЯ ----------
+  // ---------- ДОБАВИТЬ В ДРУЗЬЯ (взаимно) ----------
   socket.on('addFriend', ({ userId, friendId }) => {
     if (!userId || !friendId || userId === friendId) return;
 
+    // Добавляем friendId в друзья userId
     if (!friends.has(userId)) friends.set(userId, new Set());
     friends.get(userId).add(friendId);
 
-    // Уведомляем отправителя обновлённым списком друзей
-    const list = Array.from(friends.get(userId));
-    socket.emit('friends', { userId, friends: list });
+    // Добавляем userId в друзья friendId (взаимно)
+    if (!friends.has(friendId)) friends.set(friendId, new Set());
+    friends.get(friendId).add(userId);
+
+    // Уведомляем отправителя
+    const list1 = Array.from(friends.get(userId));
+    socket.emit('friends', { userId, friends: list1 });
+
+    // Уведомляем второго игрока, если он онлайн
+    // Ищем все сокеты, у которых socket.data.userId === friendId
+    for (const [id, s] of io.sockets.sockets) {
+      if (s.data && s.data.userId === friendId) {
+        const list2 = Array.from(friends.get(friendId));
+        s.emit('friends', { userId: friendId, friends: list2 });
+      }
+    }
   });
 
   // ---------- ПОЛУЧИТЬ СПИСОК ДРУЗЕЙ ----------
