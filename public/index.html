@@ -112,12 +112,15 @@
   /* ===== НИЖНЯЯ ПАНЕЛЬ ===== */
   .bottom-panel { width: 100%; padding: 0 32px; }
 
-  .bottom-inner {
-    background: #cbcccf;
-    border-radius: 25px 25px 0 0;
-    padding: 12px 16px;
-    display: flex; align-items: center; gap: 16px; min-height: 60px;
-  }
+ .bottom-inner {
+  background: #cbcccf;
+  border-radius: 25px;   /* было 25px 25px 0 0 */
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 60px;
+}
 
   .bottom-inner .icon-btn {
     width: 24px; height: 24px; flex-shrink: 0;
@@ -128,10 +131,15 @@
   .bottom-inner .icon-btn:active { opacity: 0.6; }
 
   .roll-btn {
-    flex: 1; background: #fff; border-radius: 0;
-    padding: 12px 8px; text-align: center; cursor: pointer;
-    user-select: none; transition: opacity 0.2s;
-  }
+  flex: 1;
+  background: #fff;
+  border-radius: 12px;   /* было 0 */
+  padding: 12px 8px;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+  transition: opacity 0.2s;
+}
 
   .roll-btn span {
     color: #000; font-size: 15px; font-weight: 500; white-space: nowrap;
