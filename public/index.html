@@ -305,6 +305,7 @@
       });
 
       socket.on("state", (s) => {
+       console.log("STATE:", JSON.stringify(s));
         state = s;
         render();
       });
