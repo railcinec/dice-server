@@ -7,11 +7,7 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
-  html, body {
-    height: 100%;
-    margin: 0;
-    padding: 0;
-  }
+  html, body { height: 100%; margin: 0; padding: 0; }
 
   body {
     font-family: system-ui, -apple-system, sans-serif;
@@ -56,10 +52,10 @@
   .top-inner .icon-btn:active { opacity: 0.6; }
 
   .status-box {
-  flex: 1; background: #fff; border-radius: 12px;
-  padding: 6px 8px; text-align: center; min-height: 40px;
-  display: flex; align-items: center; justify-content: center;
-}
+    flex: 1; background: #fff; border-radius: 12px;
+    padding: 6px 8px; text-align: center; min-height: 40px;
+    display: flex; align-items: center; justify-content: center;
+  }
 
   .status-box span {
     color: #000; font-size: 15px; font-weight: 500;
@@ -70,7 +66,7 @@
   .center {
     flex: 1; display: flex; flex-direction: column;
     align-items: center; justify-content: center;
-    padding: 16px; gap: 16px; overflow: hidden;
+    padding: 16px; gap: 12px; overflow: hidden;
   }
 
   .dice-container { display: flex; flex-direction: column; align-items: center; gap: 8px; }
@@ -87,12 +83,7 @@
     overflow: hidden;
   }
 
-  .die img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    display: block;
-  }
+  .die img { width: 100%; height: 100%; object-fit: contain; display: block; }
 
   .die.empty { background: transparent; box-shadow: none; }
 
@@ -105,22 +96,50 @@
   }
 
   .score {
-    color: #fff; font-size: 18px; font-weight: bold;
-    text-align: center; margin-top: 8px;
+    color: #fff; font-size: 16px; font-weight: bold;
+    text-align: center; margin-top: 4px;
+  }
+
+  /* ===== ВЫБОР РАУНДОВ ===== */
+  .rounds-selector {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 4px;
+  }
+
+  .rounds-selector button {
+    background: #cbcccf;
+    color: #3C3F41;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+
+  .rounds-selector button:hover { background: #e0e1e4; }
+
+  .rounds-selector button.active {
+    background: #fff;
+    color: #000;
+    box-shadow: 0 0 0 2px #3C3F41 inset;
   }
 
   /* ===== НИЖНЯЯ ПАНЕЛЬ ===== */
   .bottom-panel { width: 100%; padding: 0 32px; }
 
- .bottom-inner {
-  background: #cbcccf;
-  border-radius: 25px 25px 0 0;
-  padding: 12px 16px;
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  min-height: 60px;
-}
+  .bottom-inner {
+    background: #cbcccf;
+    border-radius: 25px 25px 0 0;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 60px;
+  }
 
   .bottom-inner .icon-btn {
     width: 24px; height: 24px; flex-shrink: 0;
@@ -131,15 +150,15 @@
   .bottom-inner .icon-btn:active { opacity: 0.6; }
 
   .roll-btn {
-  flex: 1;
-  background: #fff;
-  border-radius: 12px;   /* было 0 */
-  padding: 12px 8px;
-  text-align: center;
-  cursor: pointer;
-  user-select: none;
-  transition: opacity 0.2s;
-}
+    flex: 1;
+    background: #fff;
+    border-radius: 12px;
+    padding: 12px 8px;
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+    transition: opacity 0.2s;
+  }
 
   .roll-btn span {
     color: #000; font-size: 15px; font-weight: 500; white-space: nowrap;
@@ -190,14 +209,13 @@
   const ROOM_ID = "test_room";
 
   // ===== КАРТИНКИ КУБИКОВ =====
-  // Лежат в /img/ (папка img в корне репозитория)
   const DICE_IMAGES = [
-    "/img/one.png",   // 1
-    "/img/to.png",    // 2
-    "/img/free.png",  // 3
-    "/img/fo.png",    // 4
-    "/img/five.png",  // 5
-    "/img/six.png"    // 6
+    "/img/one.png",
+    "/img/to.png",
+    "/img/free.png",
+    "/img/fo.png",
+    "/img/five.png",
+    "/img/six.png"
   ];
 
   // ===== ПОЛУЧЕНИЕ ДАННЫХ VK =====
@@ -255,7 +273,13 @@
           <div class="dice-row" id="diceRow1"></div>
           <div class="dice-row" id="diceRow2"></div>
         </div>
-        <div class="score" id="score">Игрок 1: — | Игрок 2: —</div>
+        <div class="score" id="score">Игрок 1: 0 | Игрок 2: 0</div>
+
+        <div class="rounds-selector">
+          <button onclick="setRounds(1)" id="r1">1</button>
+          <button onclick="setRounds(3)" id="r3">3</button>
+          <button onclick="setRounds(5)" id="r5">5</button>
+        </div>
       </div>
 
       <div class="bottom-panel">
@@ -305,7 +329,7 @@
       });
 
       socket.on("state", (s) => {
-       console.log("STATE:", JSON.stringify(s));
+        console.log("STATE:", JSON.stringify(s));
         state = s;
         render();
       });
@@ -315,6 +339,7 @@
     window.rollDice = function () {
       if (!connected || !state) return;
       if (state.currentTurn !== myId) return;
+      if (state.matchWinner) return;
       if (btnRoll.classList.contains("disabled")) return;
 
       const values = [];
@@ -335,6 +360,11 @@
     window.newRound = function () {
       if (!connected) return;
       socket.emit("newRound");
+    };
+
+    window.setRounds = function (count) {
+      if (!connected) return;
+      socket.emit("roundsToWin", { count });
     };
 
     window.onBack = function () {
@@ -367,15 +397,20 @@
         renderDice(Array(state.diceCount).fill(null), false);
       }
 
-      const p1Score = state.player1Roll > 0 ? state.player1Roll : "—";
-      const p2Score = state.player2Roll > 0 ? state.player2Roll : "—";
-      scoreEl.textContent = `${p1Name}: ${p1Score} | ${p2Name}: ${p2Score}`;
+      // Счёт побед в матче
+      const p1Wins = state.player1Wins || 0;
+      const p2Wins = state.player2Wins || 0;
+      scoreEl.textContent = `${p1Name}: ${p1Wins} | ${p2Name}: ${p2Wins}`;
 
-      if (state.player1Roll > 0 && state.player2Roll > 0) {
+      // Статус
+      if (state.matchWinner) {
+        const winnerName = state.matchWinner === 'player1' ? p1Name : p2Name;
+        statusEl.textContent = `🏆 ${winnerName} ВЫИГРАЛ МАТЧ (${state.roundsToWin})`;
+      } else if (state.player1Roll > 0 && state.player2Roll > 0) {
         if (state.player1Roll > state.player2Roll) {
-          statusEl.textContent = `🏆 ${p1Name} ПОБЕДИЛ`;
+          statusEl.textContent = `🏆 ${p1Name} ПОБЕДИЛ РАУНД`;
         } else if (state.player2Roll > state.player1Roll) {
-          statusEl.textContent = `🏆 ${p2Name} ПОБЕДИЛ`;
+          statusEl.textContent = `🏆 ${p2Name} ПОБЕДИЛ РАУНД`;
         } else {
           statusEl.textContent = "🤝 НИЧЬЯ";
         }
@@ -383,12 +418,27 @@
         let turnName = "—";
         if (state.currentTurn === state.player1Id) turnName = p1Name;
         else if (state.currentTurn === state.player2Id) turnName = p2Name;
-        statusEl.textContent = `Ход: ${turnName} | Кубиков: ${state.diceCount}`;
+        statusEl.textContent = `Ход: ${turnName} | Кубиков: ${state.diceCount} | До победы: ${state.roundsToWin}`;
+      }
+
+      // Подсветка выбранного количества раундов
+      ['r1','r3','r5'].forEach(id => {
+        const btn = document.getElementById(id);
+        if (btn) btn.classList.remove('active');
+      });
+      const activeId = state.roundsToWin === 1 ? 'r1'
+        : state.roundsToWin === 3 ? 'r3'
+        : state.roundsToWin === 5 ? 'r5'
+        : null;
+      if (activeId) {
+        const btn = document.getElementById(activeId);
+        if (btn) btn.classList.add('active');
       }
 
       const isMyTurn = state.currentTurn === myId;
       const roundOver = state.player1Roll > 0 && state.player2Roll > 0;
-      if (!isMyTurn || roundOver) {
+      const matchOver = !!state.matchWinner;
+      if (!isMyTurn || roundOver || matchOver) {
         btnRoll.classList.add("disabled");
       } else {
         btnRoll.classList.remove("disabled");
@@ -409,7 +459,6 @@
           img.src = DICE_IMAGES[v - 1];
           img.alt = "Кубик " + v;
         } else {
-          // Заглушка до броска — как R.drawable.one в Android
           img.src = DICE_IMAGES[0];
           img.alt = "Кубик";
         }
