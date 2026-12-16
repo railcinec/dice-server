@@ -12,6 +12,7 @@ const io = new Server(server, {
 
 // ===== РАЗДАЧА СТАТИКИ =====
 app.use(express.static('public'));
+app.use('/img', express.static('img'));
 
 // ===== VK ID OAuth =====
 const VK_APP_ID = process.env.VK_APP_ID || 'ВАШ_APP_ID';
