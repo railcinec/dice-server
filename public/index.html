@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Кубики</title>
+<title>Онлайн-кубики</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
@@ -32,10 +32,7 @@
   }
 
   /* ===== ВЕРХНЯЯ ПАНЕЛЬ ===== */
-  .top-panel {
-    width: 100%;
-    padding: 0 32px;
-  }
+  .top-panel { width: 100%; padding: 0 32px; }
 
   .top-inner {
     background: #cbcccf;
@@ -48,95 +45,58 @@
   }
 
   .top-inner .icon-btn {
-    width: 24px;
-    height: 24px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    font-size: 20px;
-    color: #3C3F41;
-    user-select: none;
+    width: 24px; height: 24px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 20px; color: #3C3F41; user-select: none;
   }
 
-  .top-inner .icon-btn:active {
-    opacity: 0.6;
-  }
+  .top-inner .icon-btn:active { opacity: 0.6; }
 
   .status-box {
-    flex: 1;
-    background: #fff;
-    border-radius: 0;
-    padding: 6px 8px;
-    text-align: center;
-    min-height: 40px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    flex: 1; background: #fff; border-radius: 0;
+    padding: 6px 8px; text-align: center; min-height: 40px;
+    display: flex; align-items: center; justify-content: center;
   }
 
   .status-box span {
-    color: #000;
-    font-size: 15px;
-    font-weight: 500;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    max-width: 100%;
+    color: #000; font-size: 15px; font-weight: 500;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%;
   }
 
   /* ===== ЦЕНТРАЛЬНАЯ ЧАСТЬ ===== */
   .center {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: 16px;
-    gap: 16px;
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    padding: 16px; gap: 16px; overflow: hidden;
+  }
+
+  .dice-container { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+
+  .dice-row { display: flex; justify-content: center; gap: 8px; min-height: 0; }
+
+  .die {
+    width: 80px; height: 80px;
+    background: #cbcccf;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    user-select: none;
     overflow: hidden;
   }
 
-  .dice-container {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .dice-row {
-    display: flex;
-    justify-content: center;
-    gap: 8px;
-    min-height: 0;
-  }
-
-  .die {
-    width: 80px;
-    height: 80px;
-    background: #cbcccf;
-    border-radius: 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 40px;
-    font-weight: bold;
-    color: #3C3F41;
-    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
-    user-select: none;
+  .die img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    display: block;
   }
 
   .die.empty {
     background: transparent;
     box-shadow: none;
-    color: #cbcccf;
-    font-size: 28px;
   }
 
-  .die.rolling {
-    animation: shake 0.4s ease;
-  }
+  .die.rolling { animation: shake 0.4s ease; }
 
   @keyframes shake {
     0%, 100% { transform: rotate(0deg); }
@@ -145,118 +105,64 @@
   }
 
   .score {
-    color: #fff;
-    font-size: 18px;
-    font-weight: bold;
-    text-align: center;
-    margin-top: 8px;
+    color: #fff; font-size: 18px; font-weight: bold;
+    text-align: center; margin-top: 8px;
   }
 
   /* ===== НИЖНЯЯ ПАНЕЛЬ ===== */
-  .bottom-panel {
-    width: 100%;
-    padding: 0 32px;
-  }
+  .bottom-panel { width: 100%; padding: 0 32px; }
 
   .bottom-inner {
     background: #cbcccf;
     border-radius: 25px 25px 0 0;
     padding: 12px 16px;
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    min-height: 60px;
+    display: flex; align-items: center; gap: 16px; min-height: 60px;
   }
 
   .bottom-inner .icon-btn {
-    width: 24px;
-    height: 24px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    font-size: 22px;
-    color: #3C3F41;
-    user-select: none;
+    width: 24px; height: 24px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size: 22px; color: #3C3F41; user-select: none;
   }
 
-  .bottom-inner .icon-btn:active {
-    opacity: 0.6;
-  }
+  .bottom-inner .icon-btn:active { opacity: 0.6; }
 
   .roll-btn {
-    flex: 1;
-    background: #fff;
-    border-radius: 0;
-    padding: 12px 8px;
-    text-align: center;
-    cursor: pointer;
-    user-select: none;
-    transition: opacity 0.2s;
+    flex: 1; background: #fff; border-radius: 0;
+    padding: 12px 8px; text-align: center; cursor: pointer;
+    user-select: none; transition: opacity 0.2s;
   }
 
   .roll-btn span {
-    color: #000;
-    font-size: 15px;
-    font-weight: 500;
-    white-space: nowrap;
+    color: #000; font-size: 15px; font-weight: 500; white-space: nowrap;
   }
 
-  .roll-btn:active {
-    opacity: 0.7;
-  }
-
-  .roll-btn.disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-
-  .roll-btn.disabled:active {
-    opacity: 0.4;
-  }
+  .roll-btn:active { opacity: 0.7; }
+  .roll-btn.disabled { opacity: 0.4; cursor: not-allowed; }
+  .roll-btn.disabled:active { opacity: 0.4; }
 
   /* ===== ЛОГИН ===== */
   .login-box {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 24px;
-    padding: 32px;
-    text-align: center;
+    flex: 1; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    gap: 24px; padding: 32px; text-align: center;
   }
 
-  .login-box p {
-    color: #cbcccf;
-    font-size: 15px;
-  }
+  .login-box p { color: #cbcccf; font-size: 15px; }
 
   .btn-vk {
-    background: #0077FF;
-    color: #fff;
-    border: none;
-    border-radius: 12px;
-    padding: 14px 32px;
-    font-size: 16px;
-    font-weight: 500;
-    cursor: pointer;
+    background: #0077FF; color: #fff; border: none;
+    border-radius: 12px; padding: 14px 32px;
+    font-size: 16px; font-weight: 500; cursor: pointer;
     transition: background 0.2s;
   }
 
-  .btn-vk:hover {
-    background: #0066dd;
-  }
+  .btn-vk:hover { background: #0066dd; }
 
   .conn {
-    position: absolute;
-    bottom: 8px;
-    left: 50%;
+    position: absolute; bottom: 8px; left: 50%;
     transform: translateX(-50%);
-    font-size: 11px;
-    color: #888;
-    white-space: nowrap;
+    font-size: 11px; color: #888; white-space: nowrap;
   }
 
   .conn.ok { color: #4ade80; }
@@ -274,6 +180,17 @@
   // ===== НАСТРОЙКИ =====
   const SERVER_URL = "https://dice-server-51at.onrender.com";
   const ROOM_ID = "test_room";
+
+  // ===== КАРТИНКИ КУБИКОВ =====
+  // Лежат в /img/ (папка img в корне репозитория)
+  const DICE_IMAGES = [
+    "/img/one.png",   // 1
+    "/img/to.png",    // 2
+    "/img/free.png",  // 3
+    "/img/fo.png",    // 4
+    "/img/five.png",  // 5
+    "/img/six.png"    // 6
+  ];
 
   // ===== ПОЛУЧЕНИЕ ДАННЫХ VK =====
   const urlParams = new URLSearchParams(location.search);
@@ -302,7 +219,6 @@
   let state = null;
   let connected = false;
 
-  const DICE_FACES = ["⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
   const contentEl = document.getElementById('content');
 
   // ===== ЕСЛИ НЕ АВТОРИЗОВАН =====
@@ -479,12 +395,16 @@
         die.className = "die" + (animate ? " rolling" : "");
         if (animate) die.style.animationDelay = (i * 0.05) + "s";
 
+        const img = document.createElement("img");
         if (v && v >= 1 && v <= 6) {
-          die.textContent = DICE_FACES[v - 1];
+          img.src = DICE_IMAGES[v - 1];
+          img.alt = "Кубик " + v;
         } else {
-          // Как в Android: R.drawable.one — заглушка «единица»
-          die.textContent = "⚀";
+          // Заглушка до броска — как R.drawable.one в Android
+          img.src = DICE_IMAGES[0];
+          img.alt = "Кубик";
         }
+        die.appendChild(img);
 
         if (i < 3) diceRow1.appendChild(die);
         else diceRow2.appendChild(die);
