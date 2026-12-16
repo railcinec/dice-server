@@ -5,140 +5,131 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Онлайн-кубики</title>
 <style>
-  /* ===== MATERIAL 3 TOKENS ===== */
-  :root {
-    --md-primary: #D0BCFF;
-    --md-on-primary: #381E72;
-    --md-primary-container: #4F378B;
-    --md-on-primary-container: #EADDFF;
-
-    --md-secondary: #CCC2DC;
-    --md-on-secondary: #332D41;
-    --md-secondary-container: #4A4458;
-    --md-on-secondary-container: #E8DEF8;
-
-    --md-tertiary: #EFB8C8;
-    --md-on-tertiary: #492532;
-    --md-tertiary-container: #633B48;
-    --md-on-tertiary-container: #FFD8E4;
-
-    --md-error: #F2B8B5;
-    --md-on-error: #601410;
-    --md-error-container: #8C1D18;
-
-    --md-surface: #141218;
-    --md-on-surface: #E6E0E9;
-    --md-surface-variant: #49454F;
-    --md-on-surface-variant: #CAC4D0;
-    --md-outline: #938F99;
-    --md-outline-variant: #49454F;
-
-    --md-surface-container-lowest: #0F0D13;
-    --md-surface-container-low: #1D1B20;
-    --md-surface-container: #211F26;
-    --md-surface-container-high: #2B2930;
-    --md-surface-container-highest: #36343B;
-  }
-
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
   body {
-    font-family: 'Roboto', system-ui, -apple-system, sans-serif;
-    background: var(--md-surface);
-    color: var(--md-on-surface);
+    font-family: system-ui, -apple-system, sans-serif;
+    background: #3C3F41;
+    color: #fff;
     min-height: 100vh;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 24px 16px;
-    -webkit-font-smoothing: antialiased;
+    padding: 0;
+    overflow: hidden;
   }
 
   .screen {
     width: 100%;
-    max-width: 420px;
+    max-width: 480px;
+    height: 100vh;
+    max-height: 800px;
     display: flex;
     flex-direction: column;
-    gap: 20px;
+    position: relative;
   }
 
-  /* ===== TYPOGRAPHY ===== */
-  .headline {
-    font-size: 24px;
-    font-weight: 400;
-    line-height: 32px;
+  /* ===== ВЕРХНЯЯ ПАНЕЛЬ ===== */
+  .top-panel {
+    width: 100%;
+    padding: 0 32px;
+  }
+
+  .top-inner {
+    background: #cbcccf;
+    border-radius: 0 0 25px 25px;
+    padding: 12px 16px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: 60px;
+  }
+
+  .top-inner .icon-btn {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 20px;
+    color: #3C3F41;
+    user-select: none;
+  }
+
+  .top-inner .icon-btn:active {
+    opacity: 0.6;
+  }
+
+  .status-box {
+    flex: 1;
+    background: #fff;
+    border-radius: 0;
+    padding: 6px 8px;
     text-align: center;
-    color: var(--md-on-surface);
-    letter-spacing: 0;
+    min-height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
   }
 
-  .title-medium {
-    font-size: 16px;
-    font-weight: 500;
-    line-height: 24px;
-    letter-spacing: 0.15px;
-  }
-
-  .body-medium {
-    font-size: 14px;
-    font-weight: 400;
-    line-height: 20px;
-    letter-spacing: 0.25px;
-    color: var(--md-on-surface-variant);
-  }
-
-  .label-large {
-    font-size: 14px;
-    font-weight: 500;
-    line-height: 20px;
-    letter-spacing: 0.1px;
-  }
-
-  /* ===== STATUS BAR ===== */
-  .status-bar {
-    background: var(--md-surface-container-high);
-    color: var(--md-on-surface);
-    border-radius: 16px;
-    padding: 16px 20px;
-    text-align: center;
+  .status-box span {
+    color: #000;
     font-size: 15px;
     font-weight: 500;
-    line-height: 22px;
-    min-height: 56px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background 0.2s;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
   }
 
-  /* ===== DICE AREA ===== */
-  .dice-area {
+  /* ===== ЦЕНТРАЛЬНАЯ ЧАСТЬ ===== */
+  .center {
+    flex: 1;
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
+    flex-direction: column;
     align-items: center;
-    gap: 12px;
-    min-height: 120px;
-    padding: 20px 16px;
-    background: var(--md-surface-container-low);
-    border-radius: 28px;
+    justify-content: center;
+    padding: 16px;
+    gap: 16px;
+  }
+
+  .dice-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dice-row {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    min-height: 0;
   }
 
   .die {
-    width: 64px;
-    height: 64px;
-    background: var(--md-primary-container);
-    color: var(--md-on-primary-container);
-    border-radius: 16px;
+    width: 80px;
+    height: 80px;
+    background: #cbcccf;
+    border-radius: 12px;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 32px;
-    font-weight: 500;
-    line-height: 1;
-    transition: transform 0.2s, background 0.2s;
+    font-size: 40px;
+    font-weight: bold;
+    color: #3C3F41;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.3);
     user-select: none;
+  }
+
+  .die.empty {
+    background: transparent;
+    box-shadow: none;
+    color: #cbcccf;
+    font-size: 28px;
   }
 
   .die.rolling {
@@ -146,229 +137,134 @@
   }
 
   @keyframes shake {
-    0%, 100% { transform: rotate(0deg) scale(1); }
-    25% { transform: rotate(-12deg) scale(1.05); }
-    75% { transform: rotate(12deg) scale(1.05); }
+    0%, 100% { transform: rotate(0deg); }
+    25% { transform: rotate(-12deg); }
+    75% { transform: rotate(12deg); }
   }
 
-  /* ===== SCORE ===== */
   .score {
+    color: #fff;
+    font-size: 18px;
+    font-weight: bold;
     text-align: center;
-    font-size: 16px;
-    font-weight: 500;
-    line-height: 24px;
-    color: var(--md-on-surface);
-    letter-spacing: 0.15px;
-    padding: 4px 0;
+    margin-top: 8px;
   }
 
-  /* ===== CONTROLS ROW ===== */
-  .controls {
+  /* ===== НИЖНЯЯ ПАНЕЛЬ ===== */
+  .bottom-panel {
+    width: 100%;
+    padding: 0 32px;
+  }
+
+  .bottom-inner {
+    background: #cbcccf;
+    border-radius: 25px 25px 0 0;
+    padding: 12px 16px;
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 16px;
+    min-height: 60px;
   }
 
-  /* ===== BUTTONS (Material 3) ===== */
-  button {
-    font-family: inherit;
-    border: none;
-    cursor: pointer;
-    transition: background 0.2s, opacity 0.2s, transform 0.1s;
-    -webkit-tap-highlight-color: transparent;
-  }
-
-  button:active:not(:disabled) {
-    transform: scale(0.97);
-  }
-
-  button:disabled {
-    opacity: 0.38;
-    cursor: not-allowed;
-  }
-
-  /* Filled tonal button */
-  .btn-tonal {
-    background: var(--md-secondary-container);
-    color: var(--md-on-secondary-container);
-    border-radius: 20px;
-    padding: 12px 24px;
-    font-size: 14px;
-    font-weight: 500;
-    line-height: 20px;
-    letter-spacing: 0.1px;
-    min-height: 48px;
-  }
-
-  .btn-tonal:hover:not(:disabled) {
-    background: #5A5468;
-  }
-
-  /* Filled button (primary action) */
-  .btn-filled {
-    background: var(--md-primary);
-    color: var(--md-on-primary);
-    border-radius: 20px;
-    padding: 12px 24px;
-    font-size: 14px;
-    font-weight: 500;
-    line-height: 20px;
-    letter-spacing: 0.1px;
-    min-height: 48px;
-  }
-
-  .btn-filled:hover:not(:disabled) {
-    background: #E0CCFF;
-  }
-
-  /* Icon button (round) */
-  .btn-icon {
-    width: 48px;
-    height: 48px;
-    border-radius: 24px;
-    background: var(--md-surface-container-high);
-    color: var(--md-on-surface);
-    font-size: 22px;
-    font-weight: 400;
+  .bottom-inner .icon-btn {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 0;
-    flex-shrink: 0;
+    cursor: pointer;
+    font-size: 22px;
+    color: #3C3F41;
+    user-select: none;
   }
 
-  .btn-icon:hover:not(:disabled) {
-    background: var(--md-surface-container-highest);
+  .bottom-inner .icon-btn:active {
+    opacity: 0.6;
   }
 
-  .btn-roll {
+  .roll-btn {
     flex: 1;
-    min-height: 56px;
-    font-size: 15px;
-    font-weight: 500;
-    letter-spacing: 0.1px;
-  }
-
-  /* Text button */
-  .btn-text {
-    background: transparent;
-    color: var(--md-primary);
-    border-radius: 20px;
-    padding: 10px 16px;
-    font-size: 14px;
-    font-weight: 500;
-    line-height: 20px;
-    letter-spacing: 0.1px;
-    min-height: 40px;
-  }
-
-  .btn-text:hover:not(:disabled) {
-    background: rgba(208, 188, 255, 0.08);
-  }
-
-  /* Outlined button */
-  .btn-outlined {
-    background: transparent;
-    color: var(--md-primary);
-    border: 1px solid var(--md-outline);
-    border-radius: 20px;
-    padding: 12px 24px;
-    font-size: 14px;
-    font-weight: 500;
-    line-height: 20px;
-    letter-spacing: 0.1px;
-    min-height: 48px;
-  }
-
-  .btn-outlined:hover:not(:disabled) {
-    background: rgba(208, 188, 255, 0.08);
-  }
-
-  /* VK button */
-  .btn-vk {
-    background: #0077FF;
-    color: #FFFFFF;
-    border-radius: 24px;
-    padding: 14px 24px;
-    font-size: 15px;
-    font-weight: 500;
-    line-height: 20px;
-    letter-spacing: 0.1px;
-    min-height: 56px;
-    width: 100%;
-  }
-
-  .btn-vk:hover { background: #0066DD; }
-
-  /* ===== CONNECTION STATUS ===== */
-  .conn {
+    background: #fff;
+    border-radius: 0;
+    padding: 12px 8px;
     text-align: center;
-    font-size: 12px;
-    font-weight: 400;
-    line-height: 16px;
-    letter-spacing: 0.4px;
-    color: var(--md-on-surface-variant);
-    padding: 4px 0;
+    cursor: pointer;
+    user-select: none;
+    transition: opacity 0.2s;
   }
 
-  .conn.ok { color: #A6E3A1; }
-  .conn.err { color: var(--md-error); }
+  .roll-btn span {
+    color: #000;
+    font-size: 15px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
 
-  /* ===== LOGIN ===== */
+  .roll-btn:active {
+    opacity: 0.7;
+  }
+
+  .roll-btn.disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+
+  .roll-btn.disabled:active {
+    opacity: 0.4;
+  }
+
+  /* ===== ЛОГИН ===== */
   .login-box {
+    flex: 1;
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: 24px;
-    padding: 32px 0;
+    padding: 32px;
     text-align: center;
   }
 
   .login-box p {
-    color: var(--md-on-surface-variant);
-    font-size: 14px;
-    line-height: 20px;
-    letter-spacing: 0.25px;
+    color: #cbcccf;
+    font-size: 15px;
   }
 
-  /* ===== DIVIDER ===== */
-  .divider {
-    height: 1px;
-    background: var(--md-outline-variant);
+  .btn-vk {
+    background: #0077FF;
+    color: #fff;
     border: none;
-    margin: 4px 0;
-  }
-
-  /* ===== LOGOUT ===== */
-  .logout-wrap {
-    display: flex;
-    justify-content: center;
-    margin-top: 4px;
-  }
-
-  .logout-btn {
-    background: transparent;
-    color: var(--md-on-surface-variant);
-    border-radius: 20px;
-    padding: 10px 16px;
-    font-size: 13px;
+    border-radius: 12px;
+    padding: 14px 32px;
+    font-size: 16px;
     font-weight: 500;
-    line-height: 18px;
-    letter-spacing: 0.1px;
-    min-height: 40px;
+    cursor: pointer;
+    transition: background 0.2s;
   }
 
-  .logout-btn:hover {
-    background: var(--md-surface-container-high);
-    color: var(--md-on-surface);
+  .btn-vk:hover {
+    background: #0066dd;
   }
+
+  .conn {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    color: #888;
+    white-space: nowrap;
+  }
+
+  .conn.ok { color: #4ade80; }
+  .conn.err { color: #f87171; }
 </style>
 </head>
 <body>
 
 <div class="screen" id="app">
-  <h1 class="headline">🎲 Онлайн-кубики</h1>
-  <div id="content"></div>
+  <div id="content" style="display:flex;flex-direction:column;height:100%;"></div>
 </div>
 
 <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
@@ -391,7 +287,7 @@
     myName = localStorage.getItem('vkUserName');
   }
 
-  // Сброс старых случайных имён ("Игрок 672")
+  // Сброс старых случайных имён
   if (myName && /^Игрок\s+\d+$/.test(myName)) {
     localStorage.removeItem('vkUserId');
     localStorage.removeItem('vkUserName');
@@ -420,36 +316,39 @@
   } else {
     // ===== АВТОРИЗОВАН =====
     contentEl.innerHTML = `
-      <div class="status-bar" id="status">Подключение...</div>
-
-      <div class="dice-area" id="diceArea"></div>
-
-      <div class="score" id="score">Игрок 1: — | Игрок 2: —</div>
-
-      <div class="controls">
-        <button class="btn-icon" id="btnMinus" onclick="changeCount(-1)">−</button>
-        <button class="btn-filled btn-roll" id="btnRoll" onclick="rollDice()">БРОСИТЬ</button>
-        <button class="btn-icon" id="btnPlus" onclick="changeCount(1)">+</button>
+      <div class="top-panel">
+        <div class="top-inner">
+          <div class="icon-btn" onclick="onBack()">✕</div>
+          <div class="status-box"><span id="status">Ход: —</span></div>
+          <div class="icon-btn" onclick="newRound()">⟳</div>
+        </div>
       </div>
 
-      <button class="btn-tonal" onclick="newRound()">Новый раунд</button>
+      <div class="center">
+        <div class="dice-container">
+          <div class="dice-row" id="diceRow1"></div>
+          <div class="dice-row" id="diceRow2"></div>
+        </div>
+        <div class="score" id="score">Игрок 1: — | Игрок 2: —</div>
+      </div>
 
-      <hr class="divider">
-
-      <div class="logout-wrap">
-        <button class="logout-btn" onclick="logout()">Выйти (${myName})</button>
+      <div class="bottom-panel">
+        <div class="bottom-inner">
+          <div class="icon-btn" onclick="changeCount(-1)">−</div>
+          <div class="roll-btn" id="btnRoll" onclick="rollDice()"><span>БРОСИТЬ</span></div>
+          <div class="icon-btn" onclick="changeCount(1)">+</div>
+        </div>
       </div>
 
       <div class="conn" id="conn">Не подключено</div>
     `;
 
     const statusEl = document.getElementById("status");
-    const diceArea = document.getElementById("diceArea");
+    const diceRow1 = document.getElementById("diceRow1");
+    const diceRow2 = document.getElementById("diceRow2");
     const scoreEl = document.getElementById("score");
     const connEl = document.getElementById("conn");
     const btnRoll = document.getElementById("btnRoll");
-    const btnPlus = document.getElementById("btnPlus");
-    const btnMinus = document.getElementById("btnMinus");
 
     // ===== SOCKET.IO =====
     function connect() {
@@ -469,7 +368,7 @@
 
       socket.on("connect_error", (err) => {
         connected = false;
-        connEl.textContent = "Ошибка соединения: " + err.message;
+        connEl.textContent = "Ошибка: " + err.message;
         connEl.className = "conn err";
       });
 
@@ -489,6 +388,7 @@
     window.rollDice = function () {
       if (!connected || !state) return;
       if (state.currentTurn !== myId) return;
+      if (btnRoll.classList.contains("disabled")) return;
 
       const values = [];
       for (let i = 0; i < state.diceCount; i++) {
@@ -510,11 +410,9 @@
       socket.emit("newRound");
     };
 
-    window.logout = function () {
+    window.onBack = function () {
       if (socket) { socket.disconnect(); socket.off(); }
-      localStorage.removeItem('vkUserId');
-      localStorage.removeItem('vkUserName');
-      location.reload();
+      location.href = "about:blank";
     };
 
     // ===== ОТРИСОВКА =====
@@ -563,19 +461,31 @@
 
       const isMyTurn = state.currentTurn === myId;
       const roundOver = state.player1Roll > 0 && state.player2Roll > 0;
-      btnRoll.disabled = !isMyTurn || roundOver;
-      btnPlus.disabled = state.diceCount >= 6;
-      btnMinus.disabled = state.diceCount <= 1;
+      if (!isMyTurn || roundOver) {
+        btnRoll.classList.add("disabled");
+      } else {
+        btnRoll.classList.remove("disabled");
+      }
     }
 
     function renderDice(values, animate) {
-      diceArea.innerHTML = "";
+      diceRow1.innerHTML = "";
+      diceRow2.innerHTML = "";
+
       values.forEach((v, i) => {
         const die = document.createElement("div");
         die.className = "die" + (animate ? " rolling" : "");
         if (animate) die.style.animationDelay = (i * 0.05) + "s";
-        die.textContent = (v && v >= 1 && v <= 6) ? DICE_FACES[v - 1] : "?";
-        diceArea.appendChild(die);
+
+        if (v && v >= 1 && v <= 6) {
+          die.textContent = DICE_FACES[v - 1];
+        } else {
+          die.classList.add("empty");
+          die.textContent = "?";
+        }
+
+        if (i < 3) diceRow1.appendChild(die);
+        else diceRow2.appendChild(die);
       });
     }
 
