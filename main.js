@@ -20,10 +20,8 @@ const VK_CLIENT_SECRET = process.env.VK_CLIENT_SECRET || 'ВАШ_ЗАЩИЩЁН�
 const VK_REDIRECT_URI = process.env.VK_REDIRECT_URI
   || 'https://dice-server-51at.onrender.com/auth/vk/callback';
 
-// Временное хранилище state -> codeVerifier
 const vkSessions = new Map();
 
-// 1. Начать авторизацию
 app.get('/auth/vk', (req, res) => {
   const state = crypto.randomBytes(32).toString('base64url');
   const codeVerifier = crypto.randomBytes(32).toString('base64url');
@@ -45,7 +43,6 @@ app.get('/auth/vk', (req, res) => {
   res.redirect(`https://id.vk.ru/authorize?${params}`);
 });
 
-// 2. Обратный вызов
 app.get('/auth/vk/callback', async (req, res) => {
   const { code, state, device_id } = req.query;
   const session = vkSessions.get(state);
@@ -89,7 +86,6 @@ app.get('/auth/vk/callback', async (req, res) => {
       return res.status(500).send('VK user info failed');
     }
 
-    // Полное имя: Имя + Фамилия
     const vkUserName = [userData.user.first_name, userData.user.last_name]
       .filter(Boolean).join(' ') || 'Игрок VK';
 
@@ -114,7 +110,11 @@ io.on('connection', (socket) => {
           player1Name: null, player2Name: null,
           player1Roll: -1, player2Roll: -1,
           player1Dice: null, player2Dice: null,
-          diceCount: 1, currentTurn: null, winner: null
+          diceCount: 1, currentTurn: null, winner: null,
+          roundsToWin: 3,
+          player1Wins: 0,
+          player2Wins: 0,
+          matchWinner: null
         },
         sockets: new Set()
       });
@@ -140,6 +140,7 @@ io.on('connection', (socket) => {
     const room = socket.data.room;
     const r = rooms.get(room);
     if (!r || r.state.currentTurn !== socket.data.userId) return;
+    if (r.state.matchWinner) return;
 
     const sum = values.reduce((a, b) => a + b, 0);
     if (socket.data.userId === r.state.player1Id) {
@@ -153,45 +154,86 @@ io.on('connection', (socket) => {
     }
 
     if (r.state.player1Roll > 0 && r.state.player2Roll > 0) {
-      if (r.state.player1Roll > r.state.player2Roll) r.state.winner = 'player1';
-      else if (r.state.player2Roll > r.state.player1Roll) r.state.winner = 'player2';
-      else r.state.winner = 'draw';
+      if (r.state.player1Roll > r.state.player2Roll) {
+        r.state.winner = 'player1';
+        r.state.player1Wins++;
+      } else if (r.state.player2Roll > r.state.player1Roll) {
+        r.state.winner = 'player2';
+        r.state.player2Wins++;
+      } else {
+        r.state.winner = 'draw';
+      }
+
+      if (r.state.player1Wins >= r.state.roundsToWin) {
+        r.state.matchWinner = 'player1';
+      } else if (r.state.player2Wins >= r.state.roundsToWin) {
+        r.state.matchWinner = 'player2';
+      }
     }
+
     io.to(room).emit('state', r.state);
   });
 
   socket.on('newRound', () => {
-  const room = socket.data.room;
-  const r = rooms.get(room);
-  if (!r) return;
+    const room = socket.data.room;
+    const r = rooms.get(room);
+    if (!r) return;
 
-  // Запоминаем победителя прошлого раунда
-  const prevWinner = r.state.winner;
+    if (r.state.matchWinner) {
+      r.state.player1Wins = 0;
+      r.state.player2Wins = 0;
+      r.state.matchWinner = null;
+      r.state.player1Roll = -1;
+      r.state.player2Roll = -1;
+      r.state.player1Dice = null;
+      r.state.player2Dice = null;
+      r.state.winner = null;
+      r.state.currentTurn = r.state.player1Id;
+      io.to(room).emit('state', r.state);
+      return;
+    }
 
-  r.state.player1Roll = -1;
-  r.state.player2Roll = -1;
-  r.state.player1Dice = null;
-  r.state.player2Dice = null;
-  r.state.winner = null;
+    const prevWinner = r.state.winner;
 
-  // Победитель ходит первым в новом раунде
-  if (prevWinner === 'player1') {
-    r.state.currentTurn = r.state.player1Id;
-  } else if (prevWinner === 'player2') {
-    r.state.currentTurn = r.state.player2Id;
-  } else {
-    // Ничья или первый раунд — ходит player1
-    r.state.currentTurn = r.state.player1Id;
-  }
+    r.state.player1Roll = -1;
+    r.state.player2Roll = -1;
+    r.state.player1Dice = null;
+    r.state.player2Dice = null;
+    r.state.winner = null;
 
-  io.to(room).emit('state', r.state);
-});
+    if (prevWinner === 'player1') {
+      r.state.currentTurn = r.state.player1Id;
+    } else if (prevWinner === 'player2') {
+      r.state.currentTurn = r.state.player2Id;
+    } else {
+      r.state.currentTurn = r.state.player1Id;
+    }
+
+    io.to(room).emit('state', r.state);
+  });
 
   socket.on('diceCount', ({ count }) => {
     const room = socket.data.room;
     const r = rooms.get(room);
     if (!r) return;
     r.state.diceCount = Math.max(1, Math.min(6, count));
+    io.to(room).emit('state', r.state);
+  });
+
+  socket.on('roundsToWin', ({ count }) => {
+    const room = socket.data.room;
+    const r = rooms.get(room);
+    if (!r) return;
+    r.state.roundsToWin = Math.max(1, Math.min(9, count));
+    r.state.player1Wins = 0;
+    r.state.player2Wins = 0;
+    r.state.matchWinner = null;
+    r.state.player1Roll = -1;
+    r.state.player2Roll = -1;
+    r.state.player1Dice = null;
+    r.state.player2Dice = null;
+    r.state.winner = null;
+    r.state.currentTurn = r.state.player1Id;
     io.to(room).emit('state', r.state);
   });
 
