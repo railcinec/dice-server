@@ -7,16 +7,20 @@
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
+  html, body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
   body {
     font-family: system-ui, -apple-system, sans-serif;
     background: #3C3F41;
     color: #fff;
-    min-height: 100vh;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    padding: 0;
+    justify-content: flex-start;
     overflow: hidden;
   }
 
@@ -24,7 +28,6 @@
     width: 100%;
     max-width: 480px;
     height: 100vh;
-    max-height: 800px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -91,10 +94,7 @@
     display: block;
   }
 
-  .die.empty {
-    background: transparent;
-    box-shadow: none;
-  }
+  .die.empty { background: transparent; box-shadow: none; }
 
   .die.rolling { animation: shake 0.4s ease; }
 
